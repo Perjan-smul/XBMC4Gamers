@@ -11,6 +11,7 @@ from HTMLParser import HTMLParser
 from xbmc import getCacheThumbName, getInfoLabel, translatePath
 from xbmcgui import Dialog, DialogProgress, getCurrentWindowId
 import sqlite3
+import xbmc
 # import zlib
 import xml.etree.ElementTree as ET
 

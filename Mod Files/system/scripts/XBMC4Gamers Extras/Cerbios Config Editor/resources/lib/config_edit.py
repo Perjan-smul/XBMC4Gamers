@@ -11,7 +11,7 @@ from xbmc import executebuiltin, getCondVisibility, getInfoLabel, getLocalizedSt
 from xbmcgui import Dialog
 
 # Set path for the skin
-executebuiltin('SetProperty(script_path,{}\\resources\\lib\\config_edit.py,3000)'.format(__path__))
+executebuiltin('SetProperty(script_path,Special://scripts/XBMC4Gamers Extras/Cerbios Config Editor/resources/lib/config_edit.py,3000)')
 
 ini_file = "E:\\Cerbios\\cerbios.ini"
 

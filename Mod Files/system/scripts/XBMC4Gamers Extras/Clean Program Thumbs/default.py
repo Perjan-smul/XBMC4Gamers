@@ -3,7 +3,7 @@
 	Use to clean the programs thumbnails. This is handy for updating thumbnails without having to do it manually.
 '''
 import os, sys
-import xbmcgui, xbmcaddon
+import xbmc, xbmcgui, xbmcaddon
 Addon = xbmcaddon.Addon('Clean Program Thumbs')
 #####	Script constants
 __scriptname__ = Addon.getAddonInfo('name')

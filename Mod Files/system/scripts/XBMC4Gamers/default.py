@@ -5,13 +5,14 @@ from os import remove
 from shutil import copyfile
 import xml.etree.ElementTree as ET
 import re
+import sys
 import time
 from xbmcgui import Dialog, getCurrentWindowId, Window
 from xbmc import executebuiltin, getCondVisibility, getInfoLabel, getLocalizedString, getSkinDir, setSkin, translatePath
 from fileinput import input as fileinput
 
 sys.path.append('Q:/system/scripts/XBMC4Gamers/Utilities/libs')
-from custom_views import custom_views_update_programs as check_custom_views
+from custom_views import custom_views_update_programs
 
 CURRENT_THEME = getInfoLabel('Skin.CurrentTheme')
 FONT_PATH = translatePath('Special://skin/xml/Font.xml')
@@ -204,7 +205,7 @@ def main(username):
 
 	# Check and handle custom views for non-master profiles and fonts
 	font_needs_update = check_theme_fonts()
-	custom_views_needs_update = check_custom_views(getInfoLabel('Skin.CurrentTheme'))
+	custom_views_needs_update = custom_views_update_programs(getInfoLabel('Skin.CurrentTheme'))
 
 	if font_needs_update or custom_views_needs_update:
 		print "Reload skin required."

@@ -1,5 +1,5 @@
 import os, sys, glob
-import xbmcgui, xbmcaddon
+import xbmc, xbmcgui, xbmcaddon
 Addon = xbmcaddon.Addon('Run Artwork Installer')
 #####	Script constants
 __scriptname__ = Addon.getAddonInfo('name')

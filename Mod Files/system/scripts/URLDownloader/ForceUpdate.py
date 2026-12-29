@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 ### URLDownloading by Rocky5.
-import extract, hashlib, math, os, requests, socket, struct, time, traceback
+import extract, hashlib, math, os, requests, socket, struct, sys, time, traceback, xbmc
 
 requests.packages.urllib3.disable_warnings(
 	requests.packages.urllib3.exceptions.InsecureRequestWarning

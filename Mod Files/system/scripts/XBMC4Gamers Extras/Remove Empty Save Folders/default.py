@@ -3,6 +3,7 @@
 	Removes empty directories from TDATA and UDATA.
 '''
 import os
+import xbmc
 import xbmcgui
 import shutil
 

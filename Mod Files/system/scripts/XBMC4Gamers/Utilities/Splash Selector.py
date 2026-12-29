@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-from glob import glob
+import glob
 from os.path import basename, isfile, join
 from os import remove
 from shutil import copyfile
@@ -19,7 +19,7 @@ def main():
 	executebuiltin('Skin.SetBool(SelectPreviewMode)')
 	executebuiltin('Skin.SetBool(SelectSplash)')
 
-	filter_xpr = sorted([x.lower() for x in glob(translatePath('Special://skin/media/*.xpr'))])
+	filter_xpr = sorted([x.lower() for x in glob.glob(translatePath('Special://skin/media/*.xpr'))])
 	filter_xpr = [SELECT_IMAGE_FILE] + filter_xpr
 
 	if isfile(FILE_OUT):

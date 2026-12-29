@@ -8,8 +8,10 @@ import requests
 import shortcut
 import socket
 import struct
+import sys
 import time
 import traceback
+import xbmc
 
 requests.packages.urllib3.disable_warnings(
 	requests.packages.urllib3.exceptions.InsecureRequestWarning

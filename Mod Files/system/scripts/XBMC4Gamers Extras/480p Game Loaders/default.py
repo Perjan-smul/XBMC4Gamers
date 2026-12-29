@@ -3,7 +3,7 @@
 	This is used to add a workaround to stubborn games that will not display properly in 480p on v1.6 Xbox.
 '''
 import os, sys
-import xbmcgui, xbmcaddon
+import xbmc, xbmcgui, xbmcaddon
 import zipfile
 #####	Modules required
 limpp	= xbmc.translatePath("special://xbmc/system/scripts/_modules/script.module.limpp")

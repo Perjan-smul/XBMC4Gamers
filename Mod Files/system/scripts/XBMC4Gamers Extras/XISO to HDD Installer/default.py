@@ -12,6 +12,7 @@ import os
 import shutil
 import time
 import traceback
+import xbmc
 import zipfile
 from binascii import unhexlify
 from io import BytesIO

@@ -11,6 +11,7 @@
 import os
 import sys
 import time
+import xbmc
 import xbmcgui
 import shutil
 import sqlite3

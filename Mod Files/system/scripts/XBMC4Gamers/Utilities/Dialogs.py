@@ -1,3 +1,4 @@
+import xbmc
 from xbmcgui import Dialog
 from sys import argv
 from xbmc import executebuiltin

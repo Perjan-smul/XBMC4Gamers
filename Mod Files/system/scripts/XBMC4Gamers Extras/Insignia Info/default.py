@@ -2,6 +2,7 @@
 	Script by Rocky5 to parse insignias data.
 '''
 from xbmc import executebuiltin
+import xbmc
 import xbmcaddon
 import resources.lib.__init__ as addon_init
 

@@ -382,12 +382,8 @@ if __name__ == "__main__":
 		print "Loaded Parse Programs DB.py"
 		start_time = time.time()
 		
-		try:
-			PopulateHome()
-			executebuiltin("Dialog.Close(1100)")
-		finally:
-			if 'conn' in locals():
-				conn.close()
+		PopulateHome().conn.close()
+		executebuiltin("Dialog.Close(1100)")
 		
 		print "Unloaded Parse Programs DB.py - took {} seconds to complete".format(int(round(time.time() - start_time)))
 	else:
