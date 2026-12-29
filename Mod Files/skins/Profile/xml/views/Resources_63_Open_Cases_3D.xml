@@ -11,7 +11,7 @@
 		<onleft>63</onleft>
 		<onright>63</onright>
 		<onup>9000</onup>
-		<ondown>90</ondown>
+		<ondown>63</ondown>
 		<viewtype label="view63">biglist</viewtype>
 		<pagecontrol>90</pagecontrol>
 		<scrolltime>230</scrolltime>

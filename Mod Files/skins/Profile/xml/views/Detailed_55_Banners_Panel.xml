@@ -206,7 +206,7 @@
 			<width>570</width>
 			<height>610</height>
 			<onleft>9000</onleft>
-			<onright>90</onright>
+			<onright>55</onright>
 			<onup>55</onup>
 			<ondown>55</ondown>
 			<viewtype label="view55">biglist</viewtype>
