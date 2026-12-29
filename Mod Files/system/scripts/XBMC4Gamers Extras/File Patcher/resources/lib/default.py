@@ -4,10 +4,12 @@
 import logging
 from binascii import hexlify, unhexlify
 from os import getcwd, listdir, rename, remove
-from os.path import getsize, isfile, join, splitext
+from os.path import basename, getsize, isfile, join, splitext
 from shutil import copyfile, move
 from struct import unpack, calcsize
+import sys
 import time
+import xbmc
 from xbmc import getFreeMem
 from xbmcgui import Dialog
 
@@ -50,13 +52,66 @@ def extract_titleid(xbe_file):
 def check_memory():
 	return 1024 * 1024 * getFreeMem() # Available memory in bytes
 
+def replace_in_memory(file, patches):
+	file.seek(0)
+	file_cont = file.read()
+	results = []
+	for limit, old_bytes, new_bytes in patches:
+		offsets = []
+		pos = file_cont.find(old_bytes)
+		while pos != -1 and len(offsets) < limit:
+			file_cont = file_cont[:pos] + new_bytes + file_cont[pos + len(old_bytes):]
+			offsets.append(pos)
+			pos = file_cont.find(old_bytes, pos + len(new_bytes))
+		results.append(offsets)
+	file.seek(0)
+	file.write(file_cont)
+	return results
+
+def replace_with_buffer(file, patches, read_buffer):
+	# Replaces in place, so the file can't change size
+	for limit, old_bytes, new_bytes in patches:
+		if len(old_bytes) != len(new_bytes):
+			raise ValueError('Not enough free memory to apply this patch')
+
+	results = []
+	for limit, old_bytes, new_bytes in patches:
+		offsets = []
+		start = 0
+		while len(offsets) < limit:
+			file.seek(start)
+			chunk = file.read(read_buffer)
+			if len(chunk) < len(old_bytes):
+				break
+			# Overlap the chunks, so a match on the border between two chunks is found as well
+			next_start = start + len(chunk) - len(old_bytes) + 1
+			pos = chunk.find(old_bytes)
+			while pos != -1 and len(offsets) < limit:
+				offsets.append(start + pos)
+				next_start = max(next_start, start + pos + len(old_bytes))
+				pos = chunk.find(old_bytes, pos + len(old_bytes))
+			start = next_start
+		for offset in offsets:
+			file.seek(offset)
+			file.write(new_bytes)
+		results.append(offsets)
+	return results
+
 def hex_replace_file(file_list):
+	global hex_total, hex_missing
 	read_buffer = 2 * 1024 * 1024 # 2MB
 
 	for data in file_list.splitlines():
 		parts = data.split('|')
 		in_file = join(file2patch, parts[0])
 		hex_bytes = iter(parts[1:])
+		patches = []
+		for x in hex_bytes:
+			limit, old_bytes, new_bytes = int(x), unhexlify(next(hex_bytes)), unhexlify(next(hex_bytes))
+			if not old_bytes:
+				raise ValueError('Invalid patch file, nothing to search for')
+			patches.append((limit, old_bytes, new_bytes))
+
 		logging.info('Hex replacing in file {}'.format(in_file))
 		with open(in_file, 'r+b') as file:
 			file_size = getsize(in_file)
@@ -65,54 +120,20 @@ def hex_replace_file(file_list):
 				# If there isn't enough memory it just goes to buffer without displaying the "realloc failed, crash imminent (Out of memory)" error
 				if file_size >= (check_memory() - (file_size * 2)):
 					raise MemoryError("MemoryError occurred. Retrying with buffering...")
-				file_cont = file.read()
-				for x in hex_bytes:
-					patch_nub, old_bytes, new_bytes = x, next(hex_bytes), next(hex_bytes)
-					old_bytes_bytes = unhexlify(old_bytes)
-					new_bytes_bytes = unhexlify(new_bytes)
-					replacements_info = []
-					replacements_left = int(patch_nub)
-					instance_counter = 1
-					pos = file_cont.find(old_bytes_bytes)
-					while pos != -1 and replacements_left > 0:
-						file_cont = file_cont[:pos] + new_bytes_bytes + file_cont[pos + len(old_bytes_bytes):]
-						replacements_info.append((instance_counter, pos, old_bytes, new_bytes))
-						pos = file_cont.find(old_bytes_bytes, pos + len(new_bytes_bytes))
-						replacements_left -= 1
-						instance_counter += 1
-				file.seek(0)
-				file.write(file_cont)
-				for instance, offset, old, new in replacements_info:
-					logging.info('Inst: {}\n\t Off: {}\n\t Fnd: {}\n\tRepl: {}'.format(instance, hex(offset), old, new))
+				results = replace_in_memory(file, patches)
 				logging.info('Hex replace completed in memory')
 			except MemoryError as memerror:
-				# Use buffering
 				logging.error('{}'.format(memerror))
-				file.seek(0)
-				while True:
-					chunk = file.read(read_buffer)
-					if not chunk:
-						break
-					buffer = bytearray(chunk)
-					for x in hex_bytes:
-						patch_nub, old_bytes, new_bytes = x, next(hex_bytes), next(hex_bytes)
-						old_bytes_bytes = unhexlify(old_bytes)
-						new_bytes_bytes = unhexlify(new_bytes)
-						replacements_info = []
-						replacements_left = int(patch_nub)
-						instance_counter = 1
-						pos = buffer.find(old_bytes_bytes)
-						while pos != -1 and replacements_left > 0:
-							buffer[pos:pos + len(old_bytes_bytes)] = new_bytes_bytes
-							replacements_info.append((instance_counter, pos, old_bytes, new_bytes))
-							pos = buffer.find(old_bytes_bytes, pos + len(new_bytes_bytes))
-							replacements_left -= 1
-							instance_counter += 1
-					file.seek(-len(chunk), 1)
-					file.write(buffer)
-				for instance, offset, old, new in replacements_info:
-					logging.info('Inst: {}\n\t Off: {}\n\t Fnd: {}\n\tRepl: {}'.format(instance, hex(offset), old, new))
+				results = replace_with_buffer(file, patches, read_buffer)
 				logging.info('Hex replace completed with buffering')
+
+		for (limit, old_bytes, new_bytes), offsets in zip(patches, results):
+			hex_total += 1
+			if not offsets:
+				hex_missing += 1
+				logging.error('Not found: {}'.format(hexlify(old_bytes)))
+			for instance, offset in enumerate(offsets, 1):
+				logging.info('Inst: {}\n\t Off: {}\n\t Fnd: {}\n\tRepl: {}'.format(instance, hex(offset), hexlify(old_bytes), hexlify(new_bytes)))
 
 def move_file(file_list):
 	for data in file_list.splitlines():
@@ -208,6 +229,7 @@ if __name__ == "__main__":
 			# Initialize data vars
 			info_data, cp_data, hr_data, mv_data, of_data, rm_data, rn_data, sm_data, sr_data = ('',) * 9
 			title, pf_titleid, author = 'Unknown', 'Unknown', 'Unknown'
+			hex_total, hex_missing = 0, 0
 			
 			with open(patch_file, 'r') as patch_file:
 				for line in patch_file:
@@ -277,8 +299,12 @@ if __name__ == "__main__":
 								patch_function(data)
 
 						xbmc.executebuiltin('Dialog.Close(1100)')
-						Dialog().ok('PATCH APPLIED', title, 'Author: ' + author, 'File: ' + path_file_name.lower())
-						logging.info('Patch applied successfully: {}'.format(title))
+						if hex_missing:
+							Dialog().ok('PATCH NOT FULLY APPLIED', title, '{} of {} hex changes were not found in the file.'.format(hex_missing, hex_total), 'It may already be patched, or be another version.')
+							logging.error('{} of {} hex changes not found: {}'.format(hex_missing, hex_total, title))
+						else:
+							Dialog().ok('PATCH APPLIED', title, 'Author: ' + author, 'File: ' + path_file_name.lower())
+							logging.info('Patch applied successfully: {}'.format(title))
 					else:
 						xbmc.executebuiltin('Dialog.Close(1100)')
 						print path_file_name
@@ -293,5 +319,6 @@ if __name__ == "__main__":
 			time.sleep(0.5)
 			xbmc.executebuiltin('SetFocus(3000)')
 			logging.error('Caught an exception: {}'.format(error))
+			Dialog().ok('ERROR', 'The patch could not be applied.', str(error), '')
 
 xbmc.executebuiltin('SetFocus(3000)')
