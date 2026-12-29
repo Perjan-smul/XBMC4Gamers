@@ -26,45 +26,53 @@ echo "#     ${blue}$VERSION${reset}"
 echo "#"
 echo "#############################################"
 
+UPDATE_DIR="./Other/update build/updater/Update Files"
+
+if ! command -v 7z > /dev/null; then
+    echo "${red}ERROR: 7z is needed to build the update, install p7zip and try again.${reset}"
+    exit 1
+fi
+
+# Stop at the first error, so an incomplete update is never packed
+set -e
+rm -rf "./$FOLDER_NAME" "$UPDATE_DIR" "./$OUTPUT_ZIP"
+
 echo "${green}Building XBMC4Gamers...${reset}"
 
 echo "${green}Copying XBMC4Gamers mod files...${reset}"
 
-cp -a "./Mod Files/." "./update-files/"
-cp "./changes.txt" "./update-files/system/SystemInfo/changes.txt"
+cp -a "./Mod Files" "./$FOLDER_NAME"
+mkdir -p "./$FOLDER_NAME/system/SystemInfo"
+cp "./changes.txt" "./$FOLDER_NAME/system/SystemInfo/changes.txt"
 
-rm "./update-files/system/UserData/profiles.xml"
+# These hold the settings of the user, so never overwrite them
+rm -f "./$FOLDER_NAME/system/UserData/profiles.xml" "./$FOLDER_NAME/system/UserData/guisettings.xml"
+find "./$FOLDER_NAME" \( -name "*.bat" -o -name "empty.file" \) -delete
 
 echo "${green}Setting variables...${reset}"
 
-if [ ! -e "./update-files/skins/Profile/language/English/strings.po" ]; then
-    echo "${red}ERROR: Place a fresh copy of XBMC into this folder and try again.${reset}"
-    rm -r "./XBMC"
-    exit 1
-fi
+# Update the language files
+for i in "./$FOLDER_NAME/skins/Profile/language"/*/strings.po
+do
+    sed -i -e "s/XBMC4Gamers 0\.0\.000/XBMC4Gamers Stable Build $VERSION/g" \
+        -e "s|XBMC4Gamers datetime|[CR]Stable Build $VERSION: $(date '+%d/%m/%Y - %H:%M')|g" \
+        -e "s/build type/Stable_Build/g" "$i"
+done
 
-sed -i "s/0.0.000/$VERSION/g" "./update-files/skins/Profile/language/English/strings.po"
-
-if [ ! -d "./update-files/skins/Manage Profiles" ]; then
-    mkdir "./update-files/skins/Manage Profiles"
-fi
-
-if [ ! -d "./update-files/skins/DVD2Xbox Skin" ]; then
-    mkdir "./update-files/skins/DVD2Xbox Skin"
-fi
-
-cp "./update-files/skins/Profile/language/English/strings.po" "./update-files/skins/Manage Profiles/language/English/strings.po"
-cp "./update-files/skins/Profile/language/English/strings.po" "./update-files/skins/DVD2Xbox Skin/language/English/strings.po"
-
-# cp "Source/default.xbe" "./update-files/default.xbe"
+mkdir -p "./$FOLDER_NAME/skins/Add User/language"
+cp -a "./$FOLDER_NAME/skins/Profile/language/." "./$FOLDER_NAME/skins/Add User/language/"
 
 # Create zip file
 echo "${green}Creating zip file...${reset}"
 
-7z a -tzip -mx=7 -r -y "./Other/update build/updater/Update Files/update-files.zip" "*" -mx=7 -r -y
-7z a -tzip -mx=7 -r -y "./XBMC4Gamers-update-files.zip" "../Other/update build/*"
+mkdir -p "$UPDATE_DIR"
+(cd "./$FOLDER_NAME" && 7z a -tzip -mx=7 -y "../$UPDATE_DIR/update-files.zip" * > /dev/null)
 
-rm "./Other/update build/updater/Update Files/update-files.zip"
-rm -r "update-files"
+# The updater on the Xbox refuses an update without this hash
+md5sum "$UPDATE_DIR/update-files.zip" | cut -d " " -f 1 > "$UPDATE_DIR/md5hash.bin"
+
+(cd "./Other/update build" && 7z a -tzip -mx=7 -y "../../$OUTPUT_ZIP" * > /dev/null)
+
+rm -r "$UPDATE_DIR" "./$FOLDER_NAME"
 
 echo "${green}Done!${reset}"

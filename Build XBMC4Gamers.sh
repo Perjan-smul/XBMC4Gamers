@@ -13,15 +13,15 @@ reset=`tput sgr0`
 
 # Create array of all folders we want to remove
 REMOVE_FILES=(./XBMC/plugins \
-    ./XBMC/sounds\ 
-    ./XBMC/userdata\ 
-    ./XBMC/visualisations\ 
-    ./XBMC/web\ 
-    ./XBMC/system/keymaps\ 
-    ./XBMC/system/cdrip\ 
-    ./XBMC/system/scrapers\ 
-    ./XBMC/system/players/mplayer/codecs\ 
-    ./XBMC/scripts\ 
+    ./XBMC/sounds \
+    ./XBMC/userdata \
+    ./XBMC/visualisations \
+    ./XBMC/web \
+    ./XBMC/system/keymaps \
+    ./XBMC/system/cdrip \
+    ./XBMC/system/scrapers \
+    ./XBMC/system/players/mplayer/codecs \
+    ./XBMC/scripts \
     ./XBMC/skin \
     ./XBMC/screensavers \
     "./XBMC/system/filezilla server.xml" \
@@ -72,18 +72,19 @@ do
     fi
 done
 
-echo "${green}Copying system files...${reset}"
+echo "${green}Moving system files...${reset}"
 for i in "${COPY_SYSTEM_FILES[@]}"
 do
     if [ -e "$i" ]; then
-        echo "Copying $i"
-        cp -a "$i" "./XBMC/system/"
+        echo "Moving $i"
+        cp -a "$i" "./XBMC/system/" && rm -r "$i"
     fi
 done
 
 echo "${green}Copying XBMC4Gamers mod files...${reset}"
 
 cp -a "./Mod Files/." "./XBMC/"
+mkdir -p "./XBMC/system/SystemInfo"
 cp "./changes.txt" "./XBMC/system/SystemInfo/changes.txt"
 
 echo "${green}Setting variables...${reset}"
@@ -94,18 +95,16 @@ if [ ! -e "./XBMC/skins/Profile/language/English/strings.po" ]; then
     exit 1
 fi
 
-sed -i "s/0.0.000/$VERSION/g" "./XBMC/skins/Profile/language/English/strings.po"
+# Update the language files
+for i in "./XBMC/skins/Profile/language"/*/strings.po
+do
+    sed -i -e "s/XBMC4Gamers 0\.0\.000/XBMC4Gamers Stable Build $VERSION/g" \
+        -e "s|XBMC4Gamers datetime|[CR]Stable Build $VERSION: $(date '+%d/%m/%Y - %H:%M')|g" \
+        -e "s/build type/Stable_Build/g" "$i"
+done
 
-if [ ! -d "./XBMC/skins/Manage Profiles" ]; then
-    mkdir -p "./XBMC/skins/Manage Profiles/language/English"
-fi
-
-if [ ! -d "./XBMC/skins/DVD2Xbox Skin" ]; then
-    mkdir -p "./XBMC/skins/DVD2Xbox Skin/language/English"
-fi
-
-cp "./XBMC/skins/Profile/language/English/strings.po" "./XBMC/skins/Manage Profiles/language/English/strings.po"
-cp "./XBMC/skins/Profile/language/English/strings.po" "./XBMC/skins/DVD2Xbox Skin/language/English/strings.po"
+mkdir -p "./XBMC/skins/Add User/language"
+cp -a "./XBMC/skins/Profile/language/." "./XBMC/skins/Add User/language/"
 
 # cp "Source/default.xbe" "./XBMC/default.xbe"
 
