@@ -319,61 +319,90 @@ def process_iso_name(file_name):
 
 	return iso_full_name, iso_folder_name
 
+def contains_iso(folder):
+	return any(name.lower().endswith('.iso') for name in os.listdir(folder))
+
+def move_iso_files(iso_files, game_iso_folder):
+	# Move all parts of an ISO into the game folder. If one part fails, every part is put back where it came from.
+	moved = []
+	try:
+		for iso_part_image in iso_files:
+			iso_name = basename(iso_part_image)
+			if any(iso_name.endswith(suffix) for suffix in ['_1.iso', '_2.iso']):
+				iso_name = iso_name[:-6] + '.' + iso_name[-5:]
+			destination = join(game_iso_folder, iso_name)
+			log(str.format("Moving '{}' to '{}'", iso_part_image, destination), LOGDEBUG)
+			moved.append((iso_part_image, destination))
+			shutil.move(iso_part_image, destination)
+	except:
+		for source, destination in reversed(moved):
+			try:
+				if isfile(source):
+					# The source is still there, so anything at the destination is an incomplete copy
+					if isfile(destination):
+						os.remove(destination)
+				elif isfile(destination):
+					shutil.move(destination, source)
+			except:
+				log(str.format("Could not move '{}' back to '{}'", destination, source), LOGERROR)
+				traceback.print_exc()
+		raise
+
 def process_iso(iso_files, root_iso_directory, artwork_resources):
+	# Returns True only when the ISO has been installed
 	file_name = basename(iso_files[0])
 	iso_full_name, iso_folder_name = process_iso_name(file_name)
 	game_iso_folder = join(root_iso_directory, iso_folder_name + ' (ISO)')
 
 	iso_info = check_iso(iso_files[0])  # check that iso is an xbox game and extract some details
-	if iso_info:  # doesn't work, if no xbe files is found inside the xiso. (yeah I was testing and forgot the xbe lol)
-		if not isdir(game_iso_folder):
-			os.mkdir(game_iso_folder)  # make a new folder for the current game
+	if not iso_info:  # doesn't work, if no xbe files is found inside the xiso. (yeah I was testing and forgot the xbe lol)
+		log(str.format("ISO info could not be obtained, skipping '{}'", file_name), LOGDEBUG)
+		return False
 
+	created_folder = not isdir(game_iso_folder)
+	if created_folder:
+		os.mkdir(game_iso_folder)  # make a new folder for the current game
+	elif contains_iso(game_iso_folder):
+		# Never touch a game that is already installed
+		log(str.format("'{}' already contains an ISO, skipping '{}'", game_iso_folder, file_name), LOGERROR)
+		dialog.ok("ERROR: 2 Game already installed", file_name, "This folder already contains an ISO, nothing was changed:", basename(game_iso_folder))
+		return False
+
+	try:
 		extract_files(iso_files, iso_info, game_iso_folder)  # find and extract default.xbe/game.xbe from the iso
 		check_for_gamexbe(game_iso_folder)  # Check if we extracted a game.xbe and rename to default.xbe if found
 
 		title_id = extract_titleid(join(game_iso_folder, "default.xbe")).lower()  # Get the titleid from default.xbe
-		
+
 		log(str.format("Extracting TitleImage.xbx for title id '{}' - '{}'", title_id, game_iso_folder), LOGDEBUG)
 		try:
 			extract_title_image(game_iso_folder)  # Extract title image from default.xbe
 		except:
 			log(str.format("Failed to extract TitleImage.xbx for title id '{}' - '{}'", title_id, game_iso_folder), LOGDEBUG)
-		
+
 		if title_id in artwork_resources:
 			log(str.format("Installing artwork for title id '{}' to folder '{}'", title_id, game_iso_folder), LOGINFO)
 
 			install_artwork_resources(game_iso_folder, artwork_resources[title_id])  # Install resources from artwork installer
 			log(str.format("Artwork installed to '_resources'-folder for title id '{}' in '{}'", title_id, game_iso_folder), LOGINFO)
 
-		try:
-			# Patch the title+id into attach.xbe...
-			prepare_attachxbe(game_iso_folder)
-			# Search for all parts of current ISO and move them into the directory.
-			try:
-				for iso_part_image in iso_files:
-					iso_name = basename(iso_part_image)
-					folder_name = dirname(iso_part_image)
-					log(str.format("Moving '{}' into '{}'", iso_part_image, game_iso_folder), LOGDEBUG)
-					shutil.move(iso_part_image, game_iso_folder)
-					if any(iso_part_image.endswith(suffix) for suffix in ['_1.iso', '_2.iso']):
-						new_iso_name = join(game_iso_folder, basename(iso_part_image.replace("_1.", ".1.").replace("_2.", ".2.")))
-						os.rename(join(game_iso_folder, iso_name), new_iso_name)
-			except:
-				shutil.move(join(game_iso_folder, iso_name), folder_name)
-				log(str.format("Cant rename '{}' to '{}'", iso_name, basename(new_iso_name)), LOGERROR)
-				traceback.print_exc()
-				dialog.ok("ERROR: 2 Can't rename ISO file", "File already exists", "{}[CR]{}".format(iso_name, basename(new_iso_name)), '')
-				# shutil.rmtree(game_iso_folder)
-		except:
-			log("Not a valid XISO?", LOGERROR)
-			log("Could not prepare the attach.xbe with extracted values from default.xbe", LOGERROR)
-			traceback.print_exc()
-			dialog.ok("ERROR: 1 Not a valid XISO?", "", "Could not prepare the [B]attach.xbe[/B]", iso_files)
-			shutil.rmtree(game_iso_folder)
+		# Patch the title+id into attach.xbe...
+		prepare_attachxbe(game_iso_folder)
+		# Move all parts of the current ISO into the directory.
+		move_iso_files(iso_files, game_iso_folder)
+	except:
+		log(str.format("Could not install '{}'", file_name), LOGERROR)
+		traceback.print_exc()
+		# Only clean up a folder made by this run, and never one that still holds (part of) an ISO
+		if created_folder and not contains_iso(game_iso_folder):
+			shutil.rmtree(game_iso_folder, ignore_errors=True)
+		if all(isfile(iso_file) for iso_file in iso_files):
+			dialog.ok("ERROR: 1 Could not install XISO", file_name, "It may not be a valid XISO, or it could not be moved.", "Your ISO files were left where they were.")
+		else:
+			dialog.ok("ERROR: 1 Could not install XISO", file_name, "Not all ISO files could be moved back, check this folder:", basename(game_iso_folder))
+		return False
 
-	else:
-		log(str.format("ISO info could not be obtained, skipping '{}'", file_name), LOGDEBUG)
+	return True
 
 
 if __name__ == "__main__":
@@ -420,6 +449,7 @@ if __name__ == "__main__":
 			progress_dialog.close()
 			dialog.ok("ERROR:", "", "No XISO files found")
 		else:
+			not_installed = 0
 			for idx, entry in enumerate(grouped_iso_files):
 				name = entry[0]
 				iso_files = list(entry[1])
@@ -427,8 +457,10 @@ if __name__ == "__main__":
 
 				progress_dialog.update(((idx + 1) * 100) / num_iso_files, "Scanning XISO Files", iso_files[0],)  # TODO fix this after adding grouping
 				try:
-					process_iso(iso_files, search_directory, artwork_resources)
+					if not process_iso(iso_files, search_directory, artwork_resources):
+						not_installed += 1
 				except:
+					not_installed += 1
 					log("Script has failed", LOGERROR)
 					traceback.print_exc()
 					dialog.ok("ERROR:", "", 'Script has failed\nlast entry = ' + iso_files[0])
@@ -440,7 +472,10 @@ if __name__ == "__main__":
 					break
 			else:
 				progress_dialog.close()
-				dialog.ok("XISO to HDD Installer", "", "Everything is setup.", "You just launch the game/s like normal.")
+				if not_installed:
+					dialog.ok("XISO to HDD Installer", "", "{} game/s could not be installed.".format(not_installed), "Any others can be launched like normal.")
+				else:
+					dialog.ok("XISO to HDD Installer", "", "Everything is setup.", "You just launch the game/s like normal.")
 
 	else:
 		log("No search directory was defined!", LOGDEBUG)
