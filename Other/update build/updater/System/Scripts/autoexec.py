@@ -2,6 +2,7 @@
 import fileinput
 import hashlib
 import os
+import re
 import shutil
 import time
 import xbmc
@@ -23,7 +24,37 @@ dialog	= xbmcgui.Dialog()
 
 md5hash = hashlib.md5()
 failed = 0
+extract_errors = []
+update_valid = False
+update_files = set()
 
+def missing_space():
+	# Returns how many MB are missing to extract the update, or 0 if it fits or the free space is unknown
+	free_space = re.search(r'(\d+)\s*MB', xbmc.getInfoLabel('System.Freespace({})'.format(root_directory[:1])))
+	if not free_space:
+		return 0
+	cluster = 16 * 1024
+	needed = 5 * 1024 * 1024
+	with zipfile.ZipFile(zip_file) as zip:
+		for item in zip.infolist():
+			current_file = os.path.join(root_directory, item.filename)
+			current_size = os.path.getsize(current_file) if os.path.isfile(current_file) else 0
+			# Existing files are overwritten, so only count what gets added
+			needed += max(0, (item.file_size + cluster - 1) // cluster - (current_size + cluster - 1) // cluster) * cluster
+	return max(0, needed // (1024 * 1024) + 1 - int(free_space.group(1)))
+
+def remove_old(path):
+	# Remove a file or folder of a previous version, but keep everything that is part of this update
+	if os.path.isdir(path):
+		for name in os.listdir(path):
+			remove_old(os.path.join(path, name))
+		if not os.listdir(path):
+			os.rmdir(path)
+	elif os.path.isfile(path):
+		name = path.replace('\\', '/').lower()
+		root = root_directory.replace('\\', '/').lower()
+		if not (name.startswith(root) and name[len(root):].lstrip('/') in update_files):
+			os.remove(path)
 
 if os.path.isfile(zip_file):
 	pDialog.create('Stage 2 of 2')
@@ -38,7 +69,15 @@ if os.path.isfile(zip_file):
 				break
 			md5hash.update(chunk)
 	
-	if md5hash.hexdigest() == update_zip_hash:
+	update_valid = md5hash.hexdigest() == update_zip_hash
+	space_needed = missing_space() if update_valid else 0
+
+	if space_needed:
+		# Nothing has been changed yet, so the current dashboard keeps working
+		pDialog.close()
+		dialog.ok('NOT ENOUGH SPACE', 'The dashboard has not been updated.', 'Free up at least {} MB and run the update again.'.format(space_needed), '')
+		failed = 1
+	elif update_valid:
 		# Rename directories
 		rename_pairs = [
 			(os.path.join(root_directory, 'skins/Profile Skin'), os.path.join(root_directory, 'skins/Profile')),
@@ -49,119 +88,6 @@ if os.path.isfile(zip_file):
 		for old_path, new_path in rename_pairs:
 			if os.path.isdir(old_path) and not os.path.isdir(new_path):
 				os.rename(old_path, new_path)
-
-		# Removals for Add User files
-		manage_profiles_xml = os.path.join(root_directory, 'skins/Add User/xml')
-		if os.path.isdir(manage_profiles_xml):
-			files_to_remove = [
-				'Custom_Controls.xml',
-				'Includes_Context_Buttons.xml',
-				'Pointer.xml',
-				'Includes_Birthday.xml',
-				'Includes_Easter.xml',
-				'Includes_Particles.xml',
-				'Includes_Snow.xml',
-				'LoginScreen_old.xml'
-			]
-			for file in files_to_remove:
-				file_path = os.path.join(manage_profiles_xml, file)
-				if os.path.isfile(file_path):
-					os.remove(file_path)
-
-		# Removals for Profile files
-		profile_xml = os.path.join(root_directory, 'skins/Profile/xml')
-		if os.path.isdir(profile_xml):
-			files_to_remove = [
-				'Custom_Recent.xml',
-				'Custom_Skin_Setting.xml',
-				'Custom_Skin_Settings.xml',
-				'Custom_View_Options.xml',
-				'Custom_Synopsis.xml',
-				'Includes_Busy_ScriptBusy.xml',
-				'Includes_Context_Buttons.xml',
-				'Includes_Fallback_View.xml',
-				'Includes_Insignia_Sessions.xml',
-				'Includes_Recent_Played.xml',
-				'Includes_Theme_Override.xml',
-				'Includes_Variables.xml',
-				'Includes_View_Options.xml',
-				'LockSettings.xml',
-				'Pointer.xml',
-				'SettingsProfile.xml',
-				'Viewtype_54_Panel.xml',
-				'Viewtype_56_Card.xml',
-				'Viewtype_61_CarouselSmaller.xml',
-				'_Script_Synopsis.xml',
-				'includes/Fallback_View.xml'
-			]
-			for file in files_to_remove:
-				file_path = os.path.join(profile_xml, file)
-				if os.path.isfile(file_path):
-					os.remove(file_path)
-
-			# Remove files starting with 'Viewtype_View' and 'Viewtype_'
-			for viewfile in os.listdir(profile_xml):
-				if viewfile.startswith('Viewtype_View') or viewfile.startswith('Viewtype_'):
-					os.remove(os.path.join(profile_xml, viewfile))
-
-		# Remove directories and files
-		paths_to_remove = [
-			'Apps',
-			'E:/TDATA/Rocky5 needs these Logs/XBMC4Gamers',
-			'E:/UDATA/09999990',
-			'skins/Add User/720p',
-			'skins/Profile/720p',
-			'skins/Profile/backgrounds/night/background.jpg',
-			'skins/Profile/extras/folder fanart/examples.zip',
-			'skins/Profile/extras/splashes',
-			'skins/Profile/extras/xmls/rounded byzantium.xml',
-			'skins/Profile/extras/xmls/rounded default.xml',
-			'skins/Profile/extras/xmls/rounded night.xml',
-			'skins/Profile/media/backgrounds',
-			'skins/Profile/sounds/back.wav',
-			'skins/Profile/sounds/click.wav',
-			'skins/Profile/sounds/cursor.wav',
-			'skins/Profile/sounds/notify.wav',
-			'skins/Profile/sounds/out.wav',
-			'skins/Profile/sounds/shutter.wav',
-			'skins/Profile/sounds/sounds.xml',
-			'skins/Profile/xml/views',
-			'system/python/modules',
-			'system/scripts/.modules',
-			'system/scripts/XBMC4Gamers Extras/480p Game Loaders/resources/lib/loaders',
-			'system/scripts/XBMC4Gamers Extras/File Patcher/patches',
-			'system/scripts/XBMC4Gamers Extras/File Patcher/resources/lib/patches',
-			'system/scripts/XBMC4Gamers Extras/Insignia Sessions',
-			'system/scripts/XBMC4Gamers Extras/Synopsis',
-			'system/scripts/XBMC4Gamers',
-			'system/toggles',
-			'system/UserData/Thumbnails/Profiles/ManageProfiles.tbn'
-		]
-		for path in paths_to_remove:
-			path = os.path.join(root_directory, path)
-			if os.path.isdir(path):
-				shutil.rmtree(path)
-			elif os.path.isfile(path):
-				os.remove(path)
-
-		# if extracted lib folder exists remove it only if it's from python27.zlib
-		lib_path = os.path.join(root_directory, 'system/python/lib')
-		if os.path.isfile(os.path.join(lib_path, 'tty.py')):
-			shutil.rmtree(lib_path)
-
-		# Remove .pyo files
-		root_directories = [
-			'system/python',
-			'system/scripts'
-		]
-
-		for root_dir in root_directories:
-			root_dir = os.path.join(root_directory, root_dir)
-			for dirpath, _, filenames in os.walk(root_dir):
-				for filename in filenames:
-					if filename.endswith('.pyo'):
-						file_path = os.path.join(dirpath, filename)
-						os.remove(file_path)
 
 		# Backup directories
 		backup_dir = os.path.join(root_directory, 'system/backup')
@@ -461,27 +387,148 @@ if os.path.isfile(zip_file):
 
 		# Extract the dashboard update zip
 		with zipfile.ZipFile(zip_file) as zip:
-			total_size = sum((zip.getinfo(item).file_size for item in zip.namelist()))
+			update_files = set(item.lower() for item in zip.namelist())
 			extracted_size = 0
 			update_threshold = 5 * 1024 * 1024
 			percent = 0
 			total_txt_files = len(zip.namelist()) or 1
 			divide = 100.0 / total_txt_files
 			for item in zip.namelist():
-				try:
-					zip.extract(item, root_directory)
-				except Exception as error:
-					print("Failed - {}".format(item))
-					continue
+				# Try a few times, but don't keep waiting if everything fails
+				for attempt in range(3 if len(extract_errors) < 10 else 1):
+					try:
+						zip.extract(item, root_directory)
+						break
+					except Exception as error:
+						print("Failed - {} - {}".format(item, error))
+						time.sleep(0.5)
+				else:
+					extract_errors.append(item)
 				extracted_size += zip.getinfo(item).file_size
 				if extracted_size >= update_threshold:
 					xbmc.executebuiltin('Skin.SetString(DashboardUpdatedSmall,' + str(int(percent)) + ')')
 					pDialog.update(int(percent), "Download complete", "Updating dashboard")
 					extracted_size = 0
 				percent += divide
-		
+
+		# Only remove old files once every new file is in place
+		if not extract_errors:
+			# Removals for Add User files
+			manage_profiles_xml = os.path.join(root_directory, 'skins/Add User/xml')
+			if os.path.isdir(manage_profiles_xml):
+				files_to_remove = [
+					'Custom_Controls.xml',
+					'Includes_Context_Buttons.xml',
+					'Pointer.xml',
+					'Includes_Birthday.xml',
+					'Includes_Easter.xml',
+					'Includes_Particles.xml',
+					'Includes_Snow.xml',
+					'LoginScreen_old.xml'
+				]
+				for file in files_to_remove:
+					file_path = os.path.join(manage_profiles_xml, file)
+					if os.path.isfile(file_path):
+						remove_old(file_path)
+
+			# Removals for Profile files
+			profile_xml = os.path.join(root_directory, 'skins/Profile/xml')
+			if os.path.isdir(profile_xml):
+				files_to_remove = [
+					'Custom_Recent.xml',
+					'Custom_Skin_Setting.xml',
+					'Custom_Skin_Settings.xml',
+					'Custom_View_Options.xml',
+					'Custom_Synopsis.xml',
+					'Includes_Busy_ScriptBusy.xml',
+					'Includes_Context_Buttons.xml',
+					'Includes_Fallback_View.xml',
+					'Includes_Insignia_Sessions.xml',
+					'Includes_Recent_Played.xml',
+					'Includes_Theme_Override.xml',
+					'Includes_Variables.xml',
+					'Includes_View_Options.xml',
+					'LockSettings.xml',
+					'Pointer.xml',
+					'SettingsProfile.xml',
+					'Viewtype_54_Panel.xml',
+					'Viewtype_56_Card.xml',
+					'Viewtype_61_CarouselSmaller.xml',
+					'_Script_Synopsis.xml',
+					'includes/Fallback_View.xml'
+				]
+				for file in files_to_remove:
+					file_path = os.path.join(profile_xml, file)
+					if os.path.isfile(file_path):
+						remove_old(file_path)
+
+				# Remove files starting with 'Viewtype_View' and 'Viewtype_'
+				for viewfile in os.listdir(profile_xml):
+					if viewfile.startswith('Viewtype_View') or viewfile.startswith('Viewtype_'):
+						remove_old(os.path.join(profile_xml, viewfile))
+
+			# Remove directories and files
+			paths_to_remove = [
+				'Apps',
+				'E:/TDATA/Rocky5 needs these Logs/XBMC4Gamers',
+				'E:/UDATA/09999990',
+				'skins/Add User/720p',
+				'skins/Profile/720p',
+				'skins/Profile/backgrounds/night/background.jpg',
+				'skins/Profile/extras/folder fanart/examples.zip',
+				'skins/Profile/extras/splashes',
+				'skins/Profile/extras/xmls/rounded byzantium.xml',
+				'skins/Profile/extras/xmls/rounded default.xml',
+				'skins/Profile/extras/xmls/rounded night.xml',
+				'skins/Profile/media/backgrounds',
+				'skins/Profile/sounds/back.wav',
+				'skins/Profile/sounds/click.wav',
+				'skins/Profile/sounds/cursor.wav',
+				'skins/Profile/sounds/notify.wav',
+				'skins/Profile/sounds/out.wav',
+				'skins/Profile/sounds/shutter.wav',
+				'skins/Profile/sounds/sounds.xml',
+				'skins/Profile/xml/views',
+				'system/python/modules',
+				'system/scripts/.modules',
+				'system/scripts/XBMC4Gamers Extras/480p Game Loaders/resources/lib/loaders',
+				'system/scripts/XBMC4Gamers Extras/File Patcher/patches',
+				'system/scripts/XBMC4Gamers Extras/File Patcher/resources/lib/patches',
+				'system/scripts/XBMC4Gamers Extras/Insignia Sessions',
+				'system/scripts/XBMC4Gamers Extras/Synopsis',
+				'system/scripts/XBMC4Gamers',
+				'system/toggles',
+				'system/UserData/Thumbnails/Profiles/ManageProfiles.tbn'
+			]
+			for path in paths_to_remove:
+				remove_old(os.path.join(root_directory, path))
+
+			# if extracted lib folder exists remove it only if it's from python27.zlib
+			lib_path = os.path.join(root_directory, 'system/python/lib')
+			if os.path.isfile(os.path.join(lib_path, 'tty.py')):
+				remove_old(lib_path)
+
+			# Remove .pyo files
+			root_directories = [
+				'system/python',
+				'system/scripts'
+			]
+
+			for root_dir in root_directories:
+				root_dir = os.path.join(root_directory, root_dir)
+				for dirpath, _, filenames in os.walk(root_dir):
+					for filename in filenames:
+						if filename.endswith('.pyo'):
+							file_path = os.path.join(dirpath, filename)
+							remove_old(file_path)
+
 		xbmc.executebuiltin('Skin.SetString(DashboardUpdatedSmall,100)')
-		pDialog.update(100, "Download complete", "Dashboard update complete")
+		if extract_errors:
+			pDialog.close()
+			dialog.ok('UPDATE INCOMPLETE', '{} files could not be written.'.format(len(extract_errors)), 'First one: {}'.format(os.path.basename(extract_errors[0].rstrip('/'))), 'Free up some space and run the update again.')
+			failed = 1
+		else:
+			pDialog.update(100, "Download complete", "Dashboard update complete")
 		
 		# Remove setup.bin as it's an update
 		if os.path.isfile(root_directory+'system/UserData/setup.bin'):
@@ -519,6 +566,8 @@ with open("E:/CACHE/tmp.bin", 'w') as tmp: tmp.write('')
 
 time.sleep(3)
 
-os.remove(xbmc.translatePath("Special://root/default.xbe"))
+# Keep the updater if it failed on space or writing, so it can be run again
+if not (failed and update_valid):
+	os.remove(xbmc.translatePath("Special://root/default.xbe"))
 
 xbmc.executebuiltin('RunXBE('+ root_directory +'default.xbe)')
