@@ -688,7 +688,7 @@
 		<onleft>65</onleft>
 		<onright>65</onright>
 		<onup>9000</onup>
-		<ondown>90</ondown>
+		<ondown>65</ondown>
 		<viewtype label="view65">bigwrap</viewtype>
 		<pagecontrol>90</pagecontrol>
 		<scrolltime>230</scrolltime>

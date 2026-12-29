@@ -324,8 +324,8 @@ Send me a picture of the last few lines of the latest log file.''')
 			executebuiltin('CacheThumbnail("{}", "{}")'.format(artwork_files["poster"], cachedthumb))
 			poster = cachedthumb
 		else:
-			poster = artwork_files["synopsis"] if not "64" in use128mbassets and "True" in force64mbassets else artwork_files["poster"]
-			poster = poster if file_exists.get(poster) else cachedthumb if not file_exists["poster"] else artwork_files["poster"]
+			poster = "synopsis" if not "64" in use128mbassets and "True" in force64mbassets and file_exists["synopsis"] else "poster"
+			poster = artwork_files[poster] if file_exists[poster] else cachedthumb
 
 		posterthumb = artwork_files["thumb"] if file_exists["thumb"] else poster
 		fanartthumb = artwork_files["fanart_thumb"] if file_exists["fanart_thumb"] else poster
@@ -382,12 +382,8 @@ if __name__ == "__main__":
 		print "Loaded Parse Programs DB.py"
 		start_time = time.time()
 		
-		try:
-			PopulateHome()
-			executebuiltin("Dialog.Close(1100)")
-		finally:
-			if 'conn' in locals():
-				conn.close()
+		PopulateHome().conn.close()
+		executebuiltin("Dialog.Close(1100)")
 		
 		print "Unloaded Parse Programs DB.py - took {} seconds to complete".format(int(round(time.time() - start_time)))
 	else:

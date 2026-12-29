@@ -20,7 +20,7 @@ EVENTS_URL = 'https://ogxbox.org/rss/insignia?events'
 MYPROGRAMS6_DB = translatePath('special://profile/database/MyPrograms6.db')
 WINDOW = xbmcgui.Window(10002)
 SET_PROPERTY = WINDOW.setProperty
-SCRIPT_ROOT_DIR = __path__
+SCRIPT_ROOT_DIR = translatePath('special://scripts/XBMC4Gamers Extras/Insignia Info')
 REFRESH_TIMEOUT = 60
 
 def clean_description(input):

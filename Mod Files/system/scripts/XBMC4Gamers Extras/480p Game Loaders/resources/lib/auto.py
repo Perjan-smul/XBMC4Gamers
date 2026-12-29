@@ -1,7 +1,7 @@
 '''
 	Script by Rocky5
 '''
-import binascii, io, os, shutil, struct, sys, time, xbmcgui, zipfile, glob
+import binascii, io, os, shutil, struct, sys, time, xbmc, xbmcgui, zipfile, glob
 from shutil import copyfile
 from struct import unpack
 from xbe import *

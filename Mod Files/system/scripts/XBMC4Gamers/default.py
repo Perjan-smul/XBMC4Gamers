@@ -5,13 +5,14 @@ from os import remove
 from shutil import copyfile
 import xml.etree.ElementTree as ET
 import re
+import sys
 import time
 from xbmcgui import Dialog, getCurrentWindowId, Window
 from xbmc import executebuiltin, getCondVisibility, getInfoLabel, getLocalizedString, getSkinDir, setSkin, translatePath
 from fileinput import input as fileinput
 
 sys.path.append('Q:/system/scripts/XBMC4Gamers/Utilities/libs')
-from custom_views import custom_views_update_programs as check_custom_views
+from custom_views import custom_views_update_programs
 
 CURRENT_THEME = getInfoLabel('Skin.CurrentTheme')
 FONT_PATH = translatePath('Special://skin/xml/Font.xml')
@@ -46,7 +47,7 @@ def check_skin(username):
 		return True
 
 def generate_content(names):
-	source_items = [{"label": "[UPPERCASE]{}[/UPPERCASE]".format(name), "onclick": ["Dialog.Close(1115)", "ActivateWindow(1,{})".format(name)], "icon": "-"} for name in names]
+	source_items = [{"label": u"[UPPERCASE]{}[/UPPERCASE]".format(name), "onclick": ["Dialog.Close(1115)", u"ActivateWindow(1,{})".format(name)], "icon": "-"} for name in names]
 	custom_items = [
 		{"label": "[UPPERCASE]$INFO[Skin.String(CustomQuickChange1)][/UPPERCASE]", "onclick": ["Dialog.Close(1115)", "ActivateWindow(1,$INFO[Skin.String(CustomQuickChange1)])"], "icon": "-", "visible": "Skin.HasSetting(CustomQuickChange1Enabled) + String.IsEmpty($INFO[Skin.String(CustomQuickChange1)])"},
 		{"label": "[UPPERCASE]$INFO[Skin.String(CustomQuickChange2)][/UPPERCASE]", "onclick": ["Dialog.Close(1115)", "ActivateWindow(1,$INFO[Skin.String(CustomQuickChange2)])"], "icon": "-", "visible": "Skin.HasSetting(CustomQuickChange2Enabled) + String.IsEmpty($INFO[Skin.String(CustomQuickChange2)])"},
@@ -74,7 +75,7 @@ def generate_content(names):
 def update_quick_change_xml(xml_path, sources_xml):
 	try:
 		tree = ET.parse(sources_xml)
-		names = sorted([source.find("name").text for source in tree.getroot().findall(".//programs/source") if source.find("name") is not None], key=str.lower)
+		names = sorted([source.findtext("name") for source in tree.getroot().findall(".//programs/source") if source.findtext("name")], key=lambda name: name.lower())
 		tree = ET.parse(xml_path)
 		root = tree.getroot()
 		content_element = root.find(".//content")
@@ -118,7 +119,7 @@ def check_skin_settings():
 		executebuiltin("Skin.SetString(HomeWindow,Root)")
 
 	if getCondVisibility('StringCompare(Skin.String(HomeWindow_name),)'):
-		executebuiltin("Skin.SetString(HomeWindow_name,{}".format(getLocalizedString(20108)))
+		executebuiltin("Skin.SetString(HomeWindow_name,{})".format(getLocalizedString(20108).encode("utf-8")))
 
 	if getCondVisibility('StringCompare(Skin.String(HomeWindowSource),)'):
 		executebuiltin("Skin.SetString(HomeWindowSource,Programs)")
@@ -204,7 +205,7 @@ def main(username):
 
 	# Check and handle custom views for non-master profiles and fonts
 	font_needs_update = check_theme_fonts()
-	custom_views_needs_update = check_custom_views(getInfoLabel('Skin.CurrentTheme'))
+	custom_views_needs_update = custom_views_update_programs(getInfoLabel('Skin.CurrentTheme'))
 
 	if font_needs_update or custom_views_needs_update:
 		print "Reload skin required."

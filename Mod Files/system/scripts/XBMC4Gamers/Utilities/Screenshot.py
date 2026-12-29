@@ -1,11 +1,11 @@
-from datetime import datetime
+import datetime
 from os.path import exists, join
 from os import makedirs
 from xbmc import executebuiltin, executehttpapi, getInfoLabel
 import xbmcgui
 
 folder = 'Q:/system/screenshots/'
-filename = 'Screenshot-{}.png'.format(datetime.now().strftime("%Y-%m-%d--%H-%M-%S"))
+filename = 'Screenshot-{}.png'.format(datetime.datetime.now().strftime("%Y-%m-%d--%H-%M-%S"))
 
 flash = 1
 rotate = 0

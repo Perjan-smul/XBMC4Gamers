@@ -2,6 +2,7 @@
 from os.path import exists, getmtime, join
 from os import getcwd, makedirs
 from xbmc import executehttpapi, executebuiltin, log, LOGERROR
+import xbmc
 import xbmcgui
 from BeautifulSoup import BeautifulSoup
 

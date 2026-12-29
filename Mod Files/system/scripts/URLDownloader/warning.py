@@ -1,4 +1,4 @@
-import os, xbmc, xbmcgui
+import os, sys, xbmc, xbmcgui
 show_dialog = 0
 try:
 	title	= sys.argv[1:][0]

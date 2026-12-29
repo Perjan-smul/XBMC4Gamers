@@ -11,6 +11,7 @@ from HTMLParser import HTMLParser
 from xbmc import getCacheThumbName, getInfoLabel, translatePath
 from xbmcgui import Dialog, DialogProgress, getCurrentWindowId
 import sqlite3
+import xbmc
 # import zlib
 import xml.etree.ElementTree as ET
 
@@ -66,8 +67,10 @@ def clean_database(version, rows, cursor):
 	return deleted_count
 
 def replace_special_characters(text):
-	text = HTMLParser().unescape(text)
-	text = sub(r'&(?!amp;|lt;|gt;|quot;|apos;)', '&amp;', text)
+	# Entities that XML knows must stay escaped, otherwise a < in the text breaks the file
+	text = sub(r'&amp;(?=(?:amp|lt|gt|quot|apos);)', '&', text)
+	text = sub(r'&(?!(?:amp|lt|gt|quot|apos);)[a-zA-Z]\w*;', lambda entity: HTMLParser().unescape(entity.group(0)), text)
+	text = sub(r'&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);)', '&amp;', text)
 	text = sub(r"<?xml version='1.0' encoding='utf-8'?>", '<?xml version="1.0" encoding="utf-8"?>', text)
 	return text
 	

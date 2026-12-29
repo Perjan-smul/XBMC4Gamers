@@ -28,7 +28,7 @@ def calculate_sha256(file_path):
 	return hash.hexdigest()
 
 def main():
-	select_file = Dialog.browse(1, "Select file to hash", 'files', '')
+	select_file = dialog.browse(1, "Select file to hash", 'files', '')
 	
 	if select_file:
 		hash_value = calculate_sha256(select_file)
@@ -37,10 +37,10 @@ def main():
 			with open("E:\\sha256hash.txt", "w") as output:
 				output.write(hash_value)
 			
-			Dialog.ok("", "Hash:", hash_value)
+			dialog.ok("", "Hash:", hash_value)
 
 if __name__ == "__main__":
-	Dialog = xbmcgui.Dialog()
+	dialog = xbmcgui.Dialog()
 	pDialog = xbmcgui.DialogProgress()
 	Not_Cancelled = 1
 	main()

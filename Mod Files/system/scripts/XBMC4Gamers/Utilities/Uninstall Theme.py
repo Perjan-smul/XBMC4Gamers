@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-from glob import glob
+import glob
 from os.path import basename, isdir, isfile, join
 from os import remove
 from shutil import rmtree
@@ -63,7 +63,7 @@ def uninstall_theme(theme):
 	]
 	
 	# Multiple font check
-	font_files = glob(join(translatePath('Special://skin/fonts/'), '{}_*.ttf'.format(theme)))
+	font_files = glob.glob(join(translatePath('Special://skin/fonts/'), '{}_*.ttf'.format(theme)))
 	paths_to_remove.extend(font_files)
 	
 	try:
@@ -88,7 +88,7 @@ if __name__ == "__main__":
 	executebuiltin("Skin.SetBool(SelectPreviewMode)")
 	executebuiltin('Dialog.Close(1100,true)')
 
-	xpr_files = glob(translatePath('Special://skin/media/*.xpr'))
+	xpr_files = glob.glob(translatePath('Special://skin/media/*.xpr'))
 	if xpr_files:
 		filter_xpr = sorted([basename(x.lower()) for x in xpr_files])
 		filter_xpr = [x.lower().replace(".xpr", "").upper() for x in filter_xpr if x not in ["textures.xpr", "night.xpr"]]

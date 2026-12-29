@@ -355,7 +355,7 @@
 		<width>1200</width>
 		<height>145</height>
 		<onleft>9000</onleft>
-		<onright>90</onright>
+		<onright>54</onright>
 		<onup>54</onup>
 		<ondown>54</ondown>
 		<viewtype label="view54">bigwrap</viewtype>

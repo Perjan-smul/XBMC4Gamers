@@ -10,7 +10,7 @@ Arguments 2:
 
 from filecmp import cmp as compare_file
 from fileinput import input as fileinput
-from glob import glob
+import glob
 from os.path import basename, isdir, isfile, join
 from os import listdir, remove
 from random import choice
@@ -18,11 +18,12 @@ from shutil import copyfile, copytree, rmtree
 from sys import argv
 from time import sleep
 from xbmc import executebuiltin, executehttpapi, getCondVisibility, getInfoLabel, log, LOGERROR, translatePath
+import sys
 import xbmcgui
 import xml.etree.ElementTree as ET
 
 sys.path.append(translatePath('Special://scripts/XBMC4Gamers/Utilities/libs'))
-from custom_views import custom_views_update_programs as check_custom_views
+from custom_views import custom_views_update_programs
 from theme_version import THEME_VERSION
 
 THEME_DIR = 'Special://skin/media/'
@@ -87,7 +88,7 @@ def handle_theme_files(ThemeFile):
 			rmtree(custom_view_theme_path)
 		copytree(theme_custom_view_path, custom_view_theme_path)
 		
-	check_custom_views(ThemeFile)
+	custom_views_update_programs(ThemeFile)
 
 	return reload_home
 
@@ -185,7 +186,7 @@ if __name__ == "__main__":
 	elif arg1 == 'select':
 		executebuiltin('Dialog.Close(1100,true)')
 		executebuiltin('Skin.SetBool(SelectPreviewMode)')
-		Filter_XPR = sorted([x.lower().replace('textures', 'Default') for x in glob(translatePath('Special://skin/media/*.xpr'))])
+		Filter_XPR = sorted([x.lower().replace('textures', 'Default') for x in glob.glob(translatePath('Special://skin/media/*.xpr'))])
 		Filter_XPR = [basename(x.replace(".xpr", "").upper()) for x in Filter_XPR]
 		ThemeFolder = dialog.select('Select Theme', Filter_XPR, 10000)
 		

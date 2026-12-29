@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 ### URLDownloading by Rocky5.
-import extract, hashlib, math, os, requests, socket, struct, time, traceback
+import extract, hashlib, math, os, requests, socket, struct, sys, time, traceback, xbmc
 
 requests.packages.urllib3.disable_warnings(
 	requests.packages.urllib3.exceptions.InsecureRequestWarning
@@ -25,6 +25,10 @@ URLDownloader_Bin = "1jX2Y5wUHeT0-3hSAAfce3bI0xG7aOUoI~versions/URLDownloader.bi
 DownloadList_Bin = "1jKhRDRa-Enk9eev0jovhpFr6rnQbedf8~versions/DownloadList.bin"
 URLDownloader_Zip = "1j568Tyojriizqflk3LGW4JUbEn4NuplD~updates/URLDownloader.zip"
 
+# Date of the certificates in requests/cacert.pem. An Xbox clock before this date is wrong.
+CERTIFICATES_DATE = "20261120"
+allow_unverified = False
+
 
 def download_url(url):
 	global StartTime
@@ -38,6 +42,36 @@ def download_url(url):
 		filename=filename,
 		showprogress=1,
 	)
+
+
+def secure_request(method, url, **kwargs):
+	# Check the certificate of the server, but never let a wrong clock block a download
+	global allow_unverified
+	if time.strftime("%Y%m%d") < CERTIFICATES_DATE:
+		# The clock is certainly wrong, so every valid certificate would be refused
+		print("URLDownloader: Clock is not set, skipping the certificate check")
+		return requests.Session().request(method, url, verify=False, **kwargs)
+
+	try:
+		return requests.Session().request(method, url, verify=not allow_unverified, **kwargs)
+	except requests.exceptions.SSLError as error:
+		print("URLDownloader: Certificate check failed: " + str(error))
+		if allow_unverified:
+			raise
+
+	if not dialog.yesno(
+		"SERVER NOT VERIFIED",
+		"The download server could not be verified. This can happen",
+		"if the date is wrong, it is now set to {}.".format(time.strftime("%Y-%m-%d")),
+		"Download anyway?",
+		getLocalizedString(106),
+		getLocalizedString(107)
+	):
+		dprogress.close()
+		raise Exception("The download server could not be verified, nothing was downloaded.")
+
+	allow_unverified = True # Only ask once
+	return requests.Session().request(method, url, verify=False, **kwargs)
 
 
 def download(url, dest_path, zipsize, filename, showprogress):
@@ -124,12 +158,12 @@ def download(url, dest_path, zipsize, filename, showprogress):
 	# Google Drive attempt
 	# token = get_confirm_token(requests.Session().get(GDURL, params={'id': GDCode}, stream=True))
 	token = "t"
-	response = requests.Session().post(
+	response = secure_request(
+		"POST",
 		GDURL,
 		headers={"User-Agent": "Mozilla/5.0"},
 		params={"id": GDCode, "confirm": token},
 		stream=True,
-		verify=False,
 	)
 
 	# Google Drive status, if fails use XBMC4Gamers.co.uk
@@ -168,11 +202,11 @@ def download(url, dest_path, zipsize, filename, showprogress):
 		for _ in range(max_retries):
 			if dprogress.iscanceled():
 				break
-			response = requests.Session().get(
+			response = secure_request(
+				"GET",
 				X4GURL,
 				headers={"User-Agent": "Mozilla/5.0"},
 				stream=True,
-				verify=False,
 			)
 
 			if str(response.status_code).startswith("2"):
@@ -273,7 +307,18 @@ def extract_file(file, source_name, rename_stuff):
 			filename.replace(".zip", ""),
 			"This may take some time, please be patient."
 		)
-		extract.all(file, zippath, source_name, rename_stuff, dprogress)
+		if not extract.all(file, zippath, source_name, rename_stuff, dprogress):
+			dprogress.close()
+			os.remove(file)
+			executebuiltin('Skin.SetString(DisableCancel,)') # Enable the cancel button
+			executebuiltin('Dialog.Close(1902,false)')
+			dialog.ok(
+				"ERROR",
+				filename.replace(".zip", "") + " was not fully installed.",
+				"The download is damaged or the drive is full.",
+				"Please download it again."
+			)
+			raise Exception("Could not extract " + filename)
 
 
 def download_update_check(url):

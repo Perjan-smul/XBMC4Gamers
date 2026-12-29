@@ -4,13 +4,14 @@
 '''
 import xml.etree.ElementTree as ET
 from os.path import isfile
+from shutil import copyfile
 from sys import argv
 from time import sleep
 from xbmc import executebuiltin, getCondVisibility, getInfoLabel, getLocalizedString
 from xbmcgui import Dialog
 
 # Set path for the skin
-executebuiltin('SetProperty(script_path,{}\\resources\\lib\\config_edit.py,3000)'.format(__path__))
+executebuiltin('SetProperty(script_path,Special://scripts/XBMC4Gamers Extras/Cerbios Config Editor/resources/lib/config_edit.py,3000)')
 
 ini_file = "E:\\Cerbios\\cerbios.ini"
 
@@ -288,8 +289,8 @@ def convert_skin_to_ini(skin_key, value):
 
 	if skin_key in ["cerbios_tudataredirhdd", "cerbios_screenshothdd"]:
 		master_slave_hdd_mapping = {
-			"0": "Master",
-			"1": "Slave",
+			"Master": "0",
+			"Slave": "1",
 		}
 		return master_slave_hdd_mapping.get(value, "0")
 
@@ -338,10 +339,10 @@ def parse_ini_file(file_path):
 	enable_saving = set()
 
 	partition_mapping = {
-		"\\Device\\Harddisk0\\Partition1\\": "E",
-		"\\Device\\Harddisk0\\Partition2\\": "C",
-		"\\Device\\Harddisk0\\Partition6\\": "F",
-		"\\Device\\Harddisk0\\Partition7\\": "G",
+		"\\Device\\Harddisk0\\Partition1\\": "E:\\",
+		"\\Device\\Harddisk0\\Partition2\\": "C:\\",
+		"\\Device\\Harddisk0\\Partition6\\": "F:\\",
+		"\\Device\\Harddisk0\\Partition7\\": "G:\\",
 		"HDD0-C": "C", "HDD0-E": "E", "HDD0-F": "F", "HDD0-G": "G"
 	}
 
@@ -452,9 +453,32 @@ def save_skin_settings(file_path, skin_mappings, delay=0):
 
 		settings[ini_key] = convert_skin_to_ini(skin_key, settings[ini_key])
 
-	with open(file_path, "w") as ini_file:
-		for key, value in settings.items():
-			ini_file.write("{} = {}\n".format(key, value))
+	# Only replace the values, so comments and settings this editor doesn't know are kept
+	ini_keys = {key.lower(): key for key in settings}
+	new_content = []
+	written = set()
+	for line in ini_content:
+		name = line.split("=", 1)[0].strip().lower()
+		if "=" in line and name in ini_keys:
+			key = ini_keys[name]
+			line = "{} = {}\n".format(key, settings[key])
+			written.add(key)
+		new_content.append(line if line.endswith("\n") else line + "\n")
+	for key, value in settings.items():
+		if key not in written:
+			new_content.append("{} = {}\n".format(key, value))
+
+	# Keep the previous version, and put it back if saving fails
+	backup_path = file_path + ".bak"
+	if isfile(file_path):
+		copyfile(file_path, backup_path)
+	try:
+		with open(file_path, "w") as output_file:
+			output_file.write("".join(new_content))
+	except (IOError, OSError):
+		if isfile(backup_path):
+			copyfile(backup_path, file_path)
+		raise
 
 if (__name__ == "__main__"):
 	arg = argv[1] if len(argv) > 1 else 'load'
@@ -472,4 +496,4 @@ if (__name__ == "__main__"):
 			Dialog().ok("Reset", "", "All Cerbios settings have been reset to default.")
 			save_skin_settings(ini_file, skin_mappings)
 	else:
-		xbmcgui.Dialog().ok('Error', "", 'Cannot find E:\\Cerbios\\Cerbios.ini')
+		Dialog().ok('Error', "", 'Cannot find E:\\Cerbios\\Cerbios.ini')

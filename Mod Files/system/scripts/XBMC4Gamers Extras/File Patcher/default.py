@@ -4,7 +4,7 @@
 '''
 from os.path import basename, isdir, join
 from os import getcwd, mkdir
-from glob import glob
+import glob
 from xbmc import translatePath
 import xbmcaddon
 import resources.lib.__init__ as addon_init
@@ -389,8 +389,8 @@ if (__name__ == "__main__"):
 	with open(join(cwd, 'resources/skins/default/xml/main.xml'), "w") as WriteFile:
 		WriteFile.write(header)
 
-		patch_files = [x for x in glob(translatePath(Patches + '*.pf'))]
-		user_patch_files = [x for x in glob(translatePath(UserPatches + '*.pf'))]
+		patch_files = [x for x in glob.glob(translatePath(Patches + '*.pf'))]
+		user_patch_files = [x for x in glob.glob(translatePath(UserPatches + '*.pf'))]
 		combined_files = patch_files + user_patch_files
 		sorted_files = sorted(combined_files,key=lambda f: (0 if 'generic patches' in f.lower() else 1,basename(f).lower()))
 

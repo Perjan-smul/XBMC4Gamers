@@ -3,7 +3,7 @@
 	Used to create a favourites.xml from all your games.
 '''
 import os, sys
-import xbmcgui, xbmcaddon
+import xbmc, xbmcgui, xbmcaddon
 Addon = xbmcaddon.Addon('Generate Favourites')
 #####	Script constants
 __scriptname__ = Addon.getAddonInfo('name')

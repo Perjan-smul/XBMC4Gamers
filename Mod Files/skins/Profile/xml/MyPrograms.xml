@@ -368,7 +368,7 @@
 					<width>1200</width>
 					<height>145</height>
 					<onleft>9000</onleft>
-					<onright>90</onright>
+					<onright>54</onright>
 					<onup>54</onup>
 					<ondown>54</ondown>
 					<viewtype label="view54">bigwrap</viewtype>
@@ -599,7 +599,7 @@
 						<width>570</width>
 						<height>610</height>
 						<onleft>9000</onleft>
-						<onright>90</onright>
+						<onright>55</onright>
 						<onup>55</onup>
 						<ondown>55</ondown>
 						<viewtype label="view55">biglist</viewtype>
@@ -741,7 +741,7 @@
 					<onleft>56</onleft>
 					<onright>56</onright>
 					<onup>9000</onup>
-					<ondown>90</ondown>
+					<ondown>56</ondown>
 					<viewtype label="view56">biglist</viewtype>
 					<pagecontrol>90</pagecontrol>
 					<scrolltime>230</scrolltime>
@@ -1287,7 +1287,7 @@
 					<onleft>57</onleft>
 					<onright>57</onright>
 					<onup>9000</onup>
-					<ondown>90</ondown>
+					<ondown>57</ondown>
 					<viewtype label="view57">biglist</viewtype>
 					<pagecontrol>90</pagecontrol>
 					<scrolltime>230</scrolltime>
@@ -1322,7 +1322,7 @@
 					<width>494</width>
 					<height>520</height>
 					<onleft>9000</onleft>
-					<onright>90</onright>
+					<onright>61</onright>
 					<onup>61</onup>
 					<ondown>61</ondown>
 					<viewtype label="view61">biglist</viewtype>
@@ -1683,7 +1683,7 @@
 					<onleft>69</onleft>
 					<onright>69</onright>
 					<onup>9000</onup>
-					<ondown>90</ondown>
+					<ondown>69</ondown>
 					<viewtype label="view69">biglist</viewtype>
 					<pagecontrol>90</pagecontrol>
 					<scrolltime>210</scrolltime>
@@ -3141,7 +3141,7 @@
 					<onleft>71</onleft>
 					<onright>71</onright>
 					<onup>9000</onup>
-					<ondown>90</ondown>
+					<ondown>71</ondown>
 					<viewtype label="view71">biglist</viewtype>
 					<pagecontrol>90</pagecontrol>
 					<scrolltime>230</scrolltime>
@@ -3176,7 +3176,7 @@
 					<width>840</width>
 					<height>367</height>
 					<onleft>9000</onleft>
-					<onright>90</onright>
+					<onright>72</onright>
 					<onup>72</onup>
 					<ondown>72</ondown>
 					<viewtype label="view72">biglist</viewtype>
@@ -4563,7 +4563,7 @@
 						<onleft>74</onleft>
 						<onright>74</onright>
 						<onup>9000</onup>
-						<ondown>90</ondown>
+						<ondown>74</ondown>
 						<viewtype label="view74">biglist</viewtype>
 						<pagecontrol>90</pagecontrol>
 						<scrolltime>230</scrolltime>
@@ -4812,7 +4812,7 @@
 					<onleft>75</onleft>
 					<onright>75</onright>
 					<onup>9000</onup>
-					<ondown>90</ondown>
+					<ondown>75</ondown>
 					<viewtype label="view75">biglist</viewtype>
 					<pagecontrol>90</pagecontrol>
 					<scrolltime>230</scrolltime>
@@ -4917,7 +4917,7 @@
 					<onleft>53</onleft>
 					<onright>53</onright>
 					<onup>9000</onup>
-					<ondown>90</ondown>
+					<ondown>53</ondown>
 					<viewtype label="view53">biglist</viewtype>
 					<pagecontrol>90</pagecontrol>
 					<scrolltime>230</scrolltime>
@@ -5190,7 +5190,7 @@
 					<width>740</width>
 					<height>450</height>
 					<onleft>9000</onleft>
-					<onright>90</onright>
+					<onright>58</onright>
 					<onup>58</onup>
 					<ondown>58</ondown>
 					<viewtype label="view58">biglist</viewtype>
@@ -5575,7 +5575,7 @@
 					<onleft>62</onleft>
 					<onright>62</onright>
 					<onup>9000</onup>
-					<ondown>90</ondown>
+					<ondown>62</ondown>
 					<viewtype label="view62">biglist</viewtype>
 					<pagecontrol>90</pagecontrol>
 					<scrolltime>230</scrolltime>
@@ -5711,7 +5711,7 @@
 					<onleft>63</onleft>
 					<onright>63</onright>
 					<onup>9000</onup>
-					<ondown>90</ondown>
+					<ondown>63</ondown>
 					<viewtype label="view63">biglist</viewtype>
 					<pagecontrol>90</pagecontrol>
 					<scrolltime>230</scrolltime>
@@ -5847,7 +5847,7 @@
 					<onleft>64</onleft>
 					<onright>64</onright>
 					<onup>9000</onup>
-					<ondown>90</ondown>
+					<ondown>64</ondown>
 					<viewtype label="view64">biglist</viewtype>
 					<pagecontrol>90</pagecontrol>
 					<scrolltime>230</scrolltime>
@@ -6660,7 +6660,7 @@
 					<onleft>65</onleft>
 					<onright>65</onright>
 					<onup>9000</onup>
-					<ondown>90</ondown>
+					<ondown>65</ondown>
 					<viewtype label="view65">bigwrap</viewtype>
 					<pagecontrol>90</pagecontrol>
 					<scrolltime>230</scrolltime>
@@ -6690,7 +6690,7 @@
 					<onleft>68</onleft>
 					<onright>68</onright>
 					<onup>9000</onup>
-					<ondown>90</ondown>
+					<ondown>68</ondown>
 					<viewtype label="view68">biglist</viewtype>
 					<pagecontrol>90</pagecontrol>
 					<scrolltime>100</scrolltime>
@@ -6858,7 +6858,7 @@
 					<onleft>50</onleft>
 					<onright>50</onright>
 					<onup>9000</onup>
-					<ondown>90</ondown>
+					<ondown>50</ondown>
 					<viewtype label="view50">biglist</viewtype>
 					<pagecontrol>90</pagecontrol>
 					<scrolltime>230</scrolltime>
@@ -7181,7 +7181,7 @@
 						<onleft>51</onleft>
 						<onright>51</onright>
 						<onup>9000</onup>
-						<ondown>90</ondown>
+						<ondown>51</ondown>
 						<viewtype label="view51">biglist</viewtype>
 						<pagecontrol>90</pagecontrol>
 						<scrolltime>230</scrolltime>
@@ -7503,7 +7503,7 @@
 					<onleft>52</onleft>
 					<onright>52</onright>
 					<onup>9000</onup>
-					<ondown>90</ondown>
+					<ondown>52</ondown>
 					<viewtype label="view52">biglist</viewtype>
 					<pagecontrol>90</pagecontrol>
 					<scrolltime>230</scrolltime>
@@ -7766,7 +7766,7 @@
 					<onleft>59</onleft>
 					<onright>59</onright>
 					<onup>9000</onup>
-					<ondown>90</ondown>
+					<ondown>59</ondown>
 					<viewtype label="view59">biglist</viewtype>
 					<pagecontrol>90</pagecontrol>
 					<scrolltime>230</scrolltime>
@@ -8108,7 +8108,7 @@
 					<onleft>60</onleft>
 					<onright>60</onright>
 					<onup>9000</onup>
-					<ondown>90</ondown>
+					<ondown>60</ondown>
 					<viewtype label="view60">biglist</viewtype>
 					<pagecontrol>90</pagecontrol>
 					<scrolltime>230</scrolltime>
@@ -8449,7 +8449,7 @@
 					<onleft>66</onleft>
 					<onright>66</onright>
 					<onup>9000</onup>
-					<ondown>90</ondown>
+					<ondown>66</ondown>
 					<viewtype label="view66">biglist</viewtype>
 					<pagecontrol>90</pagecontrol>
 					<scrolltime>230</scrolltime>
@@ -8683,7 +8683,7 @@
 					<onleft>67</onleft>
 					<onright>67</onright>
 					<onup>9000</onup>
-					<ondown>90</ondown>
+					<ondown>67</ondown>
 					<viewtype label="view67">biglist</viewtype>
 					<pagecontrol>90</pagecontrol>
 					<scrolltime>130</scrolltime>
@@ -9144,7 +9144,7 @@
 					<onleft>70</onleft>
 					<onright>70</onright>
 					<onup>9000</onup>
-					<ondown>90</ondown>
+					<ondown>70</ondown>
 					<viewtype label="view70">biglist</viewtype>
 					<pagecontrol>90</pagecontrol>
 					<scrolltime>230</scrolltime>

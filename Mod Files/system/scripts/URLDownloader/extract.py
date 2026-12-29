@@ -25,8 +25,12 @@ def allNoProgress(_in, _out):
 
 def allWithProgress(_in, _out, source_name, rename_stuff, dp):
 
-	zin = zipfile.ZipFile(_in, 'r')
-	root = zin.namelist()[0]
+	try:
+		zin = zipfile.ZipFile(_in, 'r')
+		root = zin.namelist()[0]
+	except Exception as e:
+		print str(e)
+		return False
 	
 	if rename_stuff == "emulator":
 		# Check if the original folder already exists

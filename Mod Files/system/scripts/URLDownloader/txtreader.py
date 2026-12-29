@@ -1,4 +1,4 @@
-import os, xbmc, xbmcgui
+import os, sys, xbmc, xbmcgui
 dialog	= xbmcgui.Dialog()
 
 Mode = sys.argv[1:][0]

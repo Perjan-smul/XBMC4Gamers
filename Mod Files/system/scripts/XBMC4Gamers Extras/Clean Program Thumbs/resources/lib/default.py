@@ -11,6 +11,7 @@
 import os
 import sys
 import time
+import xbmc
 import xbmcgui
 import shutil
 import sqlite3
@@ -26,6 +27,9 @@ TEMP_PROFILE_DIRECTORY = xbmc.translatePath("special://profile/thumbnails/temp/"
 SUB_DIRECTORIES = [str(i) for i in range(10)] + list("abcdef")
 
 def create_directories():
+	# Leftovers of a run that was interrupted
+	if os.path.isdir(TEMP_PROFILE_DIRECTORY):
+		shutil.rmtree(TEMP_PROFILE_DIRECTORY)
 	if not os.path.isdir(TEMP_PROFILE_DIRECTORY):
 		os.makedirs(TEMP_PROFILE_DIRECTORY)
 	for sub_dir in SUB_DIRECTORIES:
@@ -76,9 +80,9 @@ def main():
 	# Close the script loading dialog
 	xbmc.executebuiltin('Dialog.Close(1100,false)')
 	
-	not_cancelled = 1
+	not_cancelled = 0
 	
-	if not (os.path.isfile(MYPROGRAMS_DB) or REMOVETHUMBNAILS):
+	if not (os.path.isfile(MYPROGRAMS_DB) or REMOVETHUMBNAILS == "1"):
 		dialog.ok("Error", "MyPrograms6.db is missing.")
 		return
 
@@ -103,12 +107,19 @@ def main():
 			time.sleep(1)
 			pDialog.close()
 			dialog.ok("Thumbnail Cleaner", "", "Thumbnails deleted.")
+			not_cancelled = 1
 	except Exception as e:
+		not_cancelled = 0
+		pDialog.close()
 		dialog.ok("Error", "An error occurred: {}".format(e))
 	finally:
-		if os.path.isdir(THUMBDIRECTORY):
-			shutil.rmtree(THUMBDIRECTORY)
-		os.rename(TEMP_PROFILE_DIRECTORY.rstrip('/'), TEMP_PROFILE_DIRECTORY[:-5] + "Programs")
+		if not_cancelled:
+			if os.path.isdir(THUMBDIRECTORY):
+				shutil.rmtree(THUMBDIRECTORY)
+			os.rename(TEMP_PROFILE_DIRECTORY.rstrip('/'), TEMP_PROFILE_DIRECTORY[:-5] + "Programs")
+		else:
+			# Cancelled or failed, so keep the current thumbnails
+			shutil.rmtree(TEMP_PROFILE_DIRECTORY)
 
 if __name__ == "__main__":
 	main()

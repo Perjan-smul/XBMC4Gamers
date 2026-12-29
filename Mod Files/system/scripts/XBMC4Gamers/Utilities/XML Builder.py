@@ -9,12 +9,13 @@ from os.path import basename, join, isfile
 from os import listdir
 from re import search
 from sys import argv
+import sys
 import time
 from xbmcgui import getCurrentWindowId, Window
 from xbmc import executebuiltin, getCondVisibility, getInfoLabel, translatePath
 
 sys.path.append(translatePath('Special://scripts/XBMC4Gamers/Utilities/libs'))
-from custom_views import xml_builder_check_custom_views as check_custom_views
+from custom_views import xml_builder_check_custom_views
 
 FILE_HEADER_TEMPLATE = '''<window id="1">
 	<defaultcontrol always="true">50</defaultcontrol>
@@ -48,7 +49,7 @@ def main():
 			view_path = join(skin, 'xml/views/')
 			control_views = set()
 			control_views.update(build_xml(view_path))
-			custom_view_ids = check_custom_views(getInfoLabel('Skin.CurrentTheme'))
+			custom_view_ids = xml_builder_check_custom_views(getInfoLabel('Skin.CurrentTheme'))
 			control_views.update(custom_view_ids)
 			filtered_views = filter_xml_files(view_path, control_views, custom_view_ids)
 			output_path = join(skin, 'xml/MyPrograms.xml')
