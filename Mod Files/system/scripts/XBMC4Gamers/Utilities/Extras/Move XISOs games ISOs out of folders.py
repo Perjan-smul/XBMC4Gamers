@@ -8,8 +8,7 @@ def move_iso_files(sub_folder, destination_folder):
 		print(iso)
 		if not os.path.isdir(destination_folder):
 			os.makedirs(destination_folder)
-		else:
-			shutil.move(iso, destination_folder)
+		shutil.move(iso, destination_folder)
 
 def main():
 	root_folder = xbmcgui.Dialog().browse(0, "Select folder containing ISO games", 'files', '')
