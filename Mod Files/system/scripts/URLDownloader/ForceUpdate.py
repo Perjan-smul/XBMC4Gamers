@@ -273,7 +273,18 @@ def extract_file(file, source_name, rename_stuff):
 			filename.replace(".zip", ""),
 			"This may take some time, please be patient."
 		)
-		extract.all(file, zippath, source_name, rename_stuff, dprogress)
+		if not extract.all(file, zippath, source_name, rename_stuff, dprogress):
+			dprogress.close()
+			os.remove(file)
+			executebuiltin('Skin.SetString(DisableCancel,)') # Enable the cancel button
+			executebuiltin('Dialog.Close(1902,false)')
+			dialog.ok(
+				"ERROR",
+				filename.replace(".zip", "") + " was not fully installed.",
+				"The download is damaged or the drive is full.",
+				"Please download it again."
+			)
+			raise Exception("Could not extract " + filename)
 
 
 def download_update_check(url):
