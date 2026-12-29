@@ -11,6 +11,9 @@ import struct
 import time
 import traceback
 
+requests.packages.urllib3.disable_warnings(
+	requests.packages.urllib3.exceptions.InsecureRequestWarning
+)
 from hmac import new
 from urllib import quote
 from xbmc import (
@@ -31,6 +34,10 @@ URLDownloader_Bin = "1jX2Y5wUHeT0-3hSAAfce3bI0xG7aOUoI~versions/URLDownloader.bi
 DownloadList_Bin = "1jKhRDRa-Enk9eev0jovhpFr6rnQbedf8~versions/DownloadList.bin"
 URLDownloader_Zip = "1j568Tyojriizqflk3LGW4JUbEn4NuplD~updates/URLDownloader.zip"
 
+# Date of the certificates in requests/cacert.pem. An Xbox clock before this date is wrong.
+CERTIFICATES_DATE = "20261120"
+allow_unverified = False
+
 
 class ExceptionSoftmod(Exception):
 	pass 
@@ -50,17 +57,33 @@ def download_url(url):
 
 
 def secure_request(method, url, **kwargs):
-	# Only accept servers with a valid certificate, as the downloaded files are run on this Xbox
+	# Check the certificate of the server, but never let a wrong clock block a download
+	global allow_unverified
+	if time.strftime("%Y%m%d") < CERTIFICATES_DATE:
+		# The clock is certainly wrong, so every valid certificate would be refused
+		print("URLDownloader: Clock is not set, skipping the certificate check")
+		return requests.Session().request(method, url, verify=False, **kwargs)
+
 	try:
-		return requests.Session().request(method, url, verify=True, **kwargs)
+		return requests.Session().request(method, url, verify=not allow_unverified, **kwargs)
 	except requests.exceptions.SSLError as error:
 		print("URLDownloader: Certificate check failed: " + str(error))
+		if allow_unverified:
+			raise
+
+	if not dialog.yesno(
+		"SERVER NOT VERIFIED",
+		"The download server could not be verified. This can happen",
+		"if the date is wrong, it is now set to {}.".format(time.strftime("%Y-%m-%d")),
+		"Download anyway?",
+		getLocalizedString(106),
+		getLocalizedString(107)
+	):
 		dprogress.close()
-		raise Exception(
-			"The identity of the download server could not be verified, so nothing was downloaded.\n"
-			"Check the date and time of your Xbox, it is now set to {}.\n"
-			"If that is correct, your network may be intercepting the connection.".format(time.strftime("%Y-%m-%d %H:%M"))
-		)
+		raise Exception("The download server could not be verified, nothing was downloaded.")
+
+	allow_unverified = True # Only ask once
+	return requests.Session().request(method, url, verify=False, **kwargs)
 
 
 def download(url, dest_path, zipsize, filename, showprogress):
