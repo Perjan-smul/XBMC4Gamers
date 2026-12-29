@@ -19,13 +19,16 @@ def main():
 	executebuiltin('Skin.SetBool(SelectPreviewMode)')
 	executebuiltin('Skin.SetBool(SelectSplash)')
 
-	filter_xpr = sorted([x.lower() for x in glob.glob(translatePath('Special://skin/media/*.xpr'))])
+	# Splashes of the installed themes, and splashes that don't belong to a theme
+	names = [basename(x).lower().replace('.xpr', '') for x in glob.glob(translatePath('Special://skin/media/*.xpr'))]
+	names += [basename(x).lower().replace('.png', '') for x in glob.glob(join(SPLASH_PATH, '*.png'))]
+	filter_xpr = sorted(set(names))
 	filter_xpr = [SELECT_IMAGE_FILE] + filter_xpr
 
 	if isfile(FILE_OUT):
 		filter_xpr = [REMOVE_CUSTOM_SPLASH] + filter_xpr
 
-	filter_xpr = [basename(x).replace(".xpr", "").upper() for x in filter_xpr]
+	filter_xpr = [x.upper() for x in filter_xpr]
 	filter_xpr.remove('TEXTURES')
 
 	theme_folder = dialog.select(OVERRIDE_SPLASH_PROMPT, filter_xpr, 10000)
