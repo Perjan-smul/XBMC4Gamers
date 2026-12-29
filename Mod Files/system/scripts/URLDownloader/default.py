@@ -11,9 +11,6 @@ import struct
 import time
 import traceback
 
-requests.packages.urllib3.disable_warnings(
-	requests.packages.urllib3.exceptions.InsecureRequestWarning
-)
 from hmac import new
 from urllib import quote
 from xbmc import (
@@ -50,6 +47,20 @@ def download_url(url):
 		filename=filename,
 		showprogress=1,
 	)
+
+
+def secure_request(method, url, **kwargs):
+	# Only accept servers with a valid certificate, as the downloaded files are run on this Xbox
+	try:
+		return requests.Session().request(method, url, verify=True, **kwargs)
+	except requests.exceptions.SSLError as error:
+		print("URLDownloader: Certificate check failed: " + str(error))
+		dprogress.close()
+		raise Exception(
+			"The identity of the download server could not be verified, so nothing was downloaded.\n"
+			"Check the date and time of your Xbox, it is now set to {}.\n"
+			"If that is correct, your network may be intercepting the connection.".format(time.strftime("%Y-%m-%d %H:%M"))
+		)
 
 
 def download(url, dest_path, zipsize, filename, showprogress):
@@ -136,12 +147,12 @@ def download(url, dest_path, zipsize, filename, showprogress):
 	# Google Drive attempt
 	# token = get_confirm_token(requests.Session().get(GDURL, params={'id': GDCode}, stream=True))
 	token = "t"
-	response = requests.Session().post(
+	response = secure_request(
+		"POST",
 		GDURL,
 		headers={"User-Agent": "Mozilla/5.0"},
 		params={"id": GDCode, "confirm": token},
 		stream=True,
-		verify=False,
 	)
 
 	# Google Drive status, if fails use XBMC4Gamers.co.uk
@@ -180,11 +191,11 @@ def download(url, dest_path, zipsize, filename, showprogress):
 		for _ in range(max_retries):
 			if dprogress.iscanceled():
 				break
-			response = requests.Session().get(
+			response = secure_request(
+				"GET",
 				X4GURL,
 				headers={"User-Agent": "Mozilla/5.0"},
 				stream=True,
-				verify=False,
 			)
 
 			if str(response.status_code).startswith("2"):
